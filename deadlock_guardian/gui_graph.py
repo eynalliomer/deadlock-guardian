@@ -58,9 +58,10 @@ class WaitForGraph(tk.Canvas):
                 title = self.create_text(0, 0, text=p.name, fill=INK,
                                          font=("Segoe UI", 11, "bold"), width=70)
                 label = self.create_text(0, 0, fill=MUTED, font=("Segoe UI", 9))
-                items = halos + [face, title, label]
-                self.nodes[p.name] = {"items": items, "halos": halos,
-                                      "face": face, "title": title, "label": label}
+                held = self.create_text(0, 0, fill=INK, font=("Segoe UI", 9, "bold"))
+                items = halos + [face, title, label, held]
+                self.nodes[p.name] = {"items": items, "halos": halos, "face": face,
+                                      "title": title, "label": label, "held": held}
                 if self.on_select:
                     for item in items:
                         self.tag_bind(item, "<Button-1>",
@@ -71,6 +72,8 @@ class WaitForGraph(tk.Canvas):
                 node["transition_started"] = time.monotonic()
             node["status"] = status
             self.itemconfigure(self.nodes[p.name]["label"], text=BREATH_STYLES[status][4])
+            held = ", ".join(f"{r}×{n}" for r, n in p.held.items() if n)
+            self.itemconfigure(node["held"], text="Tutuyor: " + held if held else "")
         graph = wait_for_graph(system)
         pairs = {(p, holder) for p, holders in graph.items() for holder in holders}
         for pair in set(self.edges) - pairs:
@@ -106,6 +109,7 @@ class WaitForGraph(tk.Canvas):
             self.coords(node["face"], x - 26, y - 26, x + 26, y + 26)
             self.coords(node["title"], x, y)
             self.coords(node["label"], x, y + 40)
+            self.coords(node["held"], x, y + 54)
         for (name, holder), (glow, line, label) in self.edges.items():
             x1, y1 = self.positions[name]
             x2, y2 = self.positions[holder]
@@ -130,7 +134,7 @@ class WaitForGraph(tk.Canvas):
             self.tag_raise(line)
             self.tag_raise(label)
         for node in self.nodes.values():
-            for item in (node["face"], node["title"], node["label"]):
+            for item in (node["face"], node["title"], node["label"], node["held"]):
                 self.tag_raise(item)
         self.paint(time.monotonic())
 
