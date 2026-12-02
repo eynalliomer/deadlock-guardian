@@ -406,6 +406,28 @@ class GuardianApp:
                 + decision_reason(decision["metrics"]))
         self.recovery_history_text.set("\n".join(history))
 
+    @staticmethod
+    def _held_now(system):
+        return {name: dict(p.held) for name, p in system.processes.items()}
+
+    def _animate_changes(self, before, requester=None, resource=None, caption=""):
+        """Önceki ve sonraki tutulan kaynakları karşılaştırıp uçan çipleri başlatır."""
+        system = self.player.system
+        changes = []
+        for name, p in system.processes.items():
+            old = before.get(name, {})
+            for r in set(old) | set(p.held):
+                if p.held.get(r, 0) > old.get(r, 0):
+                    changes.append((name, r, "alındı"))
+                elif p.held.get(r, 0) < old.get(r, 0):
+                    changes.append((name, r, "bırakıldı"))
+        if requester in system.processes and resource in system.processes[requester].waiting_for:
+            changes.append((requester, resource, "bekliyor"))
+        if changes:
+            self.graph.play_step(changes, caption)
+        else:
+            self.graph.clear_step()
+
     def refresh(self):
         player, system = self.player, self.player.system
         deadlocked = find_deadlocked(system)
@@ -475,6 +497,7 @@ class GuardianApp:
     def next_step(self):
         if self.failed or self.player.finished:
             return
+        before = self._held_now(self.player.system)
         try:
             step = self.player.next_step()
         except SCENARIO_ERRORS as exc:
@@ -492,6 +515,7 @@ class GuardianApp:
             self.pause()
             self.status_text.set("Senaryo tamamlandı. Geçmişten durumları karşılaştırabilir veya başa dönebilirsiniz.")
         self.refresh()
+        self._animate_changes(before, p, resource)
 
     def previous(self):
         self.pause()
@@ -499,6 +523,7 @@ class GuardianApp:
             self.failed = False
             self.status_text.set("Önceki duruma dönüldü. Yeni işlem sonraki geçmişi yeniden oluşturur.")
             self.refresh()
+            self.graph.clear_step()
 
     def _seek_timeline(self, value):
         if self._timeline_sync:
@@ -508,6 +533,7 @@ class GuardianApp:
         self.player.seek(index)
         self.failed = False
         self.refresh()
+        self.graph.clear_step()
 
     def toggle_play(self):
         if self.playing:
@@ -530,12 +556,15 @@ class GuardianApp:
         self.node_detail_text.set("Ok: bekleyen → kaynağı tutan. Ayrıntı için process'e tıklayın.")
         self.status_text.set("Senaryo başlangıç durumuna döndü.")
         self.refresh()
+        self.graph.clear_step()
 
     def recover(self):
         self.pause()
+        before = self._held_now(self.player.system)
         victims = self.player.recover()
         self.status_text.set("Kurtarma: " + (", ".join(victims) + " sonlandırıldı." if victims else "Deadlock yok."))
         self.refresh()
+        self._animate_changes(before, caption="Kurtarma: " + ", ".join(victims) + " sonlandırıldı, kaynaklar bırakıldı" if victims else "")
 
     def open_scenario(self):
         self.pause()
@@ -560,6 +589,7 @@ class GuardianApp:
         self.node_detail_text.set("Ok: bekleyen → kaynağı tutan. Ayrıntı için process'e tıklayın.")
         self.status_text.set("Senaryo yüklendi. Sonraki adım veya Oynat ile başlayın.")
         self.refresh()
+        self.graph.clear_step()
 
     def toggle_fullscreen(self, event=None):
         self.root.attributes("-fullscreen", not self.root.attributes("-fullscreen"))

@@ -481,3 +481,32 @@ def test_kurtarma_gecmisi_normal_pencere_boyutunda_kirpilmadan_gorunur(app):
     assert label.winfo_ismapped()
     assert label.winfo_rooty() + label.winfo_height() <= app.root.winfo_rooty() + app.root.winfo_height()
     assert app.recovery_table.winfo_height() >= 85
+
+
+def test_adim_animasyonu_alma_bekleme_ve_birakmayi_gosterir(app):
+    app.next_step()  # P1 request R1 -> alındı
+    assert "P1 R1 aldı" in app.graph.itemcget(app.graph.caption, "text")
+    assert [f["kind"] for f in app.graph.flights] == ["alındı"]
+    app.next_step()  # P2 request R2 -> alındı
+    app.next_step()  # P1 request R2 -> bekliyor
+    assert "P1 R2 bekliyor" in app.graph.itemcget(app.graph.caption, "text")
+    assert [f["kind"] for f in app.graph.flights] == ["bekliyor"]
+    app.next_step()  # P2 request R1 -> deadlock
+    app.recover()
+    caption = app.graph.itemcget(app.graph.caption, "text")
+    assert caption.startswith("Kurtarma:")
+    kinds = {f["kind"] for f in app.graph.flights}
+    assert "bırakıldı" in kinds
+
+
+def test_adim_animasyonu_zamanla_biter_ve_geri_gidince_temizlenir(app):
+    app.next_step()
+    flight = app.graph.flights[0]
+    app.graph.paint(flight["start"] + 0.5)
+    assert app.graph.flights
+    app.graph.paint(flight["start"] + 5)
+    assert app.graph.flights == []
+    app.next_step()
+    app.previous()
+    assert app.graph.flights == []
+    assert app.graph.itemcget(app.graph.caption, "text") == ""

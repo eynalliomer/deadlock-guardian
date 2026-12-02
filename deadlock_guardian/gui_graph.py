@@ -10,6 +10,12 @@ from .detection import wait_for_graph
 BACKGROUND = "#ffffff"
 INK = "#17213b"
 MUTED = "#58647c"
+FLIGHT_SECONDS = 1.1
+FLIGHT_STYLES = {
+    "alındı": ("#218966", "aldı"),
+    "bırakıldı": ("#4355c7", "bıraktı"),
+    "bekliyor": ("#bc790d", "bekliyor"),
+}
 BREATH_STYLES = {
     "running": ("#218966", 3.6, 0.12, 0.35, "Çalışıyor"),
     "waiting": ("#bc790d", 2.8, 0.15, 0.43, "Bekliyor"),
@@ -36,6 +42,10 @@ class WaitForGraph(tk.Canvas):
         self.system = None
         self.deadlocked = set()
         self.motion = True
+        self.flights = []
+        self.center = (250, 90)
+        self.caption = self.create_text(10, 8, anchor="nw", text="", fill=INK,
+                                        font=("Segoe UI", 11, "bold"))
         self._after_id = None
         self._closed = False
         self.bind("<Configure>", lambda event: self._layout())
@@ -95,6 +105,7 @@ class WaitForGraph(tk.Canvas):
         count = len(names)
         cx, cy = width / 2, height / 2 - (4 if count >= 3 else 15)
         self.positions = {}
+        self.center = (cx, cy)
         for i, name in enumerate(names):
             if count == 1:
                 x, y = cx, cy
@@ -138,7 +149,55 @@ class WaitForGraph(tk.Canvas):
                 self.tag_raise(item)
         self.paint(time.monotonic())
 
+    def play_step(self, changes, caption=""):
+        """changes: (process, kaynak, tür) listesi; tür alındı/bırakıldı/bekliyor."""
+        self.clear_step()
+        parts = []
+        for name, resource, kind in changes:
+            color, verb = FLIGHT_STYLES[kind]
+            parts.append(f"{name} {resource} {verb}")
+            if self.motion and name in self.nodes:
+                box = self.create_rectangle(0, 0, 1, 1, fill=color, outline="")
+                text = self.create_text(0, 0, text=resource, fill="#ffffff",
+                                        font=("Segoe UI", 10, "bold"))
+                self.flights.append({"name": name, "kind": kind, "box": box, "text": text,
+                                     "start": time.monotonic()})
+        self.itemconfigure(self.caption, text=caption or " · ".join(parts),
+                           fill=FLIGHT_STYLES[changes[0][2]][0] if changes else INK)
+        self.tag_raise(self.caption)
+        self.paint(time.monotonic())
+
+    def clear_step(self):
+        for flight in self.flights:
+            self.delete(flight["box"])
+            self.delete(flight["text"])
+        self.flights = []
+        self.itemconfigure(self.caption, text="")
+
+    def _paint_flights(self, now):
+        for flight in list(self.flights):
+            t = (now - flight["start"]) / FLIGHT_SECONDS
+            if t >= 1 or flight["name"] not in self.positions:
+                self.delete(flight["box"])
+                self.delete(flight["text"])
+                self.flights.remove(flight)
+                continue
+            (cx, cy), (nx, ny) = self.center, self.positions[flight["name"]]
+            if flight["kind"] == "alındı":
+                f = t
+            elif flight["kind"] == "bırakıldı":
+                f = 1 - t
+            else:
+                f = 0.6 * (1 - abs(2 * t - 1))
+            f = f * f * (3 - 2 * f)
+            x, y = cx + (nx - cx) * f, cy + (ny - cy) * f
+            self.coords(flight["box"], x - 18, y - 11, x + 18, y + 11)
+            self.coords(flight["text"], x, y)
+            self.tag_raise(flight["box"])
+            self.tag_raise(flight["text"])
+
     def paint(self, now):
+        self._paint_flights(now)
         for i, (name, node) in enumerate(self.nodes.items()):
             if name not in self.positions:
                 continue
