@@ -24,6 +24,39 @@ python -m pytest -q                                    # testler
 
 Windows'ta `python3` yerine `py` yazın.
 
+## Görsel arayüz (Tkinter)
+
+Projenin ana klasöründen çalıştırın (Python 3.10+, ek arayüz paketi gerekmez):
+
+```bash
+python -m deadlock_guardian.gui scenarios/deadlock.json
+```
+
+Dosya belirtmezseniz `scenarios/deadlock.json` açılır. **Senaryo aç…** ile `scenarios/`
+altındaki diğer JSON dosyalarını seçebilirsiniz. **Sonraki adım** tek işlem uygular;
+**Oynat / Duraklat** seçilen aralıkla otomatik ilerler. **Başa dön** kaynakları, kuyrukları,
+olay kaydını ve kurban sayılarını başlangıç durumuna döndürür.
+
+Process ve kaynak tabloları, FIFO kuyrukları, risk seviyesi, bekleme ilişkileri ve olay kaydı
+her adımda güncellenir. Deadlock oluşunca otomatik oynatma durur ve CRITICAL durumu görünür
+kalır. **Deadlock'u kurtar** mevcut kurtarma fonksiyonunu çağırır; kalan adımlar için yeniden
+**Oynat**'a basabilirsiniz. Çok örnekli kaynaklarda bekleme grafındaki döngü tek başına
+deadlock anlamına gelmez; tespit sonucu ayrıca gösterilir.
+
+VS Code'da proje klasörünü açın, **Terminal → New Terminal** üzerinden yukarıdaki komutu
+çalıştırın. Sanal ortam kullanmak için Windows PowerShell'de:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m deadlock_guardian.gui scenarios/deadlock.json
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+**Python: Select Interpreter** komutuyla `.venv\Scripts\python.exe` yorumlayıcısını seçin.
+GUI testleri Tk ekranı varsa gerçek widget'larla tüm senaryoları oynatır; ekran olmayan
+ortamlarda bu testler atlanır, ekrandan bağımsız oynatma testleri çalışmaya devam eder.
+
 ## Şu an ne çalışıyor? (Sprint 2)
 
 `python -m deadlock_guardian scenarios/deadlock.json` senaryoyu adım adım çalıştırır. Her adımdan sonra
