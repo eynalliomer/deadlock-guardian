@@ -43,6 +43,23 @@ kalır. **Deadlock'u kurtar** mevcut kurtarma fonksiyonunu çağırır; kalan ad
 **Oynat**'a basabilirsiniz. Çok örnekli kaynaklarda bekleme grafındaki döngü tek başına
 deadlock anlamına gelmez; tespit sonucu ayrıca gösterilir.
 
+**Sunum modu** canlı bekleme grafını, kaynak doluluk çubuklarını ve olay akışını gösterir.
+Grafikte çalışırken yeşil, beklerken amber, deadlock'ta kırmızı, sonlandırılınca sönük gri
+ışık nefes alır. Işık ritmi her duruma özeldir; **Işık animasyonu** seçeneğiyle durdurulabilir.
+Process'e tıklayınca tuttuğu/beklediği kaynaklar, önceliği ve kurban sayısı görünür.
+**Analiz modu** ayrıntılı process, kaynak ve senaryo tablolarını gösterir.
+
+**Kurtarma kararı** tablosu backend'deki `victim_cost` sonucunu ve katkıları gösterir:
+`10 × öncelik − 2 × tutulan toplam kaynak adedi + 5 × geçmiş kurban sayısı`.
+Yalnızca deadlock'taki process'ler adaydır; en düşük maliyet seçilir, eşitlikte alfabetik
+sıra kullanılır. Kurtarma sonrasında karar anındaki puanlar, güncel maliyet ve artan kurban
+sayısı ayrı tutulur. Birden fazla kurban gerektiğinde her karar ayrı kaydedilir.
+
+**Geri** ve **adım zaman çizelgesi**, daha önce oynatılan durumları kaynak ve kuyruklarıyla
+birlikte geri getirir. Geçmişte yeni bir işlem yaparsanız sonraki geçmiş bu akışla yeniden
+oluşur. Klavye: **Space** oynat/duraklat, **sol/sağ ok** adımlar, **F11** tam ekran,
+**Esc** tam ekrandan çıkış. Metin alanı ve seçim kontrollerinde kendi klavye davranışı korunur.
+
 VS Code'da proje klasörünü açın, **Terminal → New Terminal** üzerinden yukarıdaki komutu
 çalıştırın. Sanal ortam kullanmak için Windows PowerShell'de:
 

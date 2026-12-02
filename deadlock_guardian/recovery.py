@@ -1,10 +1,15 @@
 from .detection import find_deadlocked
 
+PRIORITY_WEIGHT = 10
+HELD_WEIGHT = -2
+VICTIM_COUNT_WEIGHT = 5
+
 
 def victim_cost(process):
     """Bir process'in feda edilme maliyetini hesaplar."""
     toplam = sum(process.held.values())
-    return process.priority * 10 - 2 * toplam + 5 * process.victim_count
+    return (process.priority * PRIORITY_WEIGHT + HELD_WEIGHT * toplam
+            + VICTIM_COUNT_WEIGHT * process.victim_count)
 
 
 def choose_victim(system, deadlocked):
@@ -24,7 +29,8 @@ def choose_victim(system, deadlocked):
     return en_iyi
 
 
-def recover(sim):
+def recover(sim, on_victim=None):
+    """Kurtarır; on_victim(system, ad) karar anını değişiklikten önce izleyebilir."""
    
     kurbanlar = []
 
@@ -34,6 +40,8 @@ def recover(sim):
             return kurbanlar
 
         kurban = choose_victim(sim.system, deadlock)
+        if on_victim is not None:
+            on_victim(sim.system, kurban)
         sim.system.processes[kurban].victim_count += 1
         sim.terminate(kurban)
         kurbanlar.append(kurban)
