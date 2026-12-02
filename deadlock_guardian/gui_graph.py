@@ -10,7 +10,8 @@ from .detection import wait_for_graph
 BACKGROUND = "#ffffff"
 INK = "#17213b"
 MUTED = "#58647c"
-FLIGHT_SECONDS = 1.1
+FLIGHT_SECONDS = 2.6
+FLIGHT_STAGGER = 1.2
 FLIGHT_STYLES = {
     "alındı": ("#218966", "aldı"),
     "bırakıldı": ("#4355c7", "bıraktı"),
@@ -153,7 +154,8 @@ class WaitForGraph(tk.Canvas):
         """changes: (process, kaynak, tür) listesi; tür alındı/bırakıldı/bekliyor."""
         self.clear_step()
         parts = []
-        for name, resource, kind in changes:
+        now = time.monotonic()
+        for index, (name, resource, kind) in enumerate(changes):
             color, verb = FLIGHT_STYLES[kind]
             parts.append(f"{name} {resource} {verb}")
             if self.motion and name in self.nodes:
@@ -161,7 +163,7 @@ class WaitForGraph(tk.Canvas):
                 text = self.create_text(0, 0, text=resource, fill="#ffffff",
                                         font=("Segoe UI", 10, "bold"))
                 self.flights.append({"name": name, "kind": kind, "box": box, "text": text,
-                                     "start": time.monotonic()})
+                                     "start": now + index * FLIGHT_STAGGER})
         self.itemconfigure(self.caption, text=caption or " · ".join(parts),
                            fill=FLIGHT_STYLES[changes[0][2]][0] if changes else INK)
         self.tag_raise(self.caption)
@@ -177,6 +179,12 @@ class WaitForGraph(tk.Canvas):
     def _paint_flights(self, now):
         for flight in list(self.flights):
             t = (now - flight["start"]) / FLIGHT_SECONDS
+            if t < 0:
+                for item in (flight["box"], flight["text"]):
+                    self.itemconfigure(item, state="hidden")
+                continue
+            for item in (flight["box"], flight["text"]):
+                self.itemconfigure(item, state="normal")
             if t >= 1 or flight["name"] not in self.positions:
                 self.delete(flight["box"])
                 self.delete(flight["text"])

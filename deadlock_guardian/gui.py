@@ -197,8 +197,8 @@ class GuardianApp:
         for column, button in enumerate((self.previous_button, self.play_button, self.step_button, self.reset_button, self.recover_button)):
             button.grid(row=0, column=column, padx=(0, 7))
         ttk.Label(controls, text="Aralık (ms):", style="Muted.TLabel").grid(row=0, column=5, padx=(10, 4))
-        self.interval = tk.StringVar(self.root, value="1000")
-        ttk.Combobox(controls, textvariable=self.interval, values=(500, 1000, 1500, 2000), width=5, state="readonly").grid(row=0, column=6)
+        self.interval = tk.StringVar(self.root, value="3500")
+        ttk.Combobox(controls, textvariable=self.interval, values=(2000, 3000, 3500, 5000), width=5, state="readonly").grid(row=0, column=6)
         self.motion = tk.BooleanVar(self.root, value=True)
         ttk.Checkbutton(controls, text="Işık animasyonu", variable=self.motion,
             command=lambda: self.graph.set_motion(self.motion.get()), style="Guardian.TCheckbutton").grid(row=0, column=7, padx=(12, 0))
