@@ -58,3 +58,18 @@ def test_recover_deadlock_cozer():
 def test_recover_deadlock_yoksa_bos():
     sim = Simulation(System.create({"R1": 1}, ["P1"]))
     assert recover(sim) == []
+
+
+def test_recover_gozlemciye_karar_anini_artistan_once_bildirir():
+    sim = Simulation(System.create({"R1": 1, "R2": 1}, ["P1", "P2"]))
+    sim.request("P1", "R1"); sim.request("P2", "R2")
+    sim.request("P1", "R2"); sim.request("P2", "R1")
+    observations = []
+
+    def observe(system, victim):
+        observations.append((victim, system.processes[victim].victim_count,
+                             victim_cost(system.processes[victim]), find_deadlocked(system)))
+
+    assert recover(sim, on_victim=observe) == ["P1"]
+    assert observations == [("P1", 0, 8, ["P1", "P2"])]
+    assert sim.system.processes["P1"].victim_count == 1
